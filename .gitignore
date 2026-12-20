@@ -1,0 +1,9 @@
+bin/
+obj/
+node_modules/
+prokat.db*
+wwwroot/site.js*
+
+.vs/
+.idea/
+*.user

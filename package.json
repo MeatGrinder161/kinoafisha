@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild client/app.jsx --bundle --minify --legal-comments=external --outfile=wwwroot/site.js"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "esbuild": "0.25.12"
+  }
+}

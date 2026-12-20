@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="144" viewBox="0 0 104 144">
+  <defs>
+    <g id="half" fill="#ca815e">
+      <path d="M0 -47C-2 -34 -19 -26 -4 -13Q-7 -23 0 -29V-47M-1 -5C-3 -19 -24 -20 -17 -33C-32 -22 -21 -16 -18 -14Q-30 -19 -28 -6C-18 -14 -7 -10 -1 -5M0 24C-6 10 -24 13 -17 1C-14 -4 -7 0 -12 4C-1 0 -13 -14 -22 -3C-31 13 -8 12 0 24M0 43Q-6 23 -18 21Q-6 19 0 28Z"/>
+      <path d="M0 -63C-8 -39 -40 -37 -40 -9C-40 20 -10 12 0 61M-40 -9C-40 -26 -49 -23 -49 -13Q-49 -7 -43 -6C-54 25 -15 26 -18 43Q-20 49 -24 44" fill="none" stroke="#ca815e"/>
+      <path d="M-39 4Q-39 17 -26 18Q-34 12 -32 8Q-37 10 -39 4"/>
+    </g>
+    <g id="bud">
+      <use href="#half"/><use href="#half" transform="scale(-1 1)"/>
+      <path fill="#ca815e" d="M0 -4Q-11 0 0 15Q11 0 0 -4M0 64L4 72L0 80L-4 72Z"/>
+    </g>
+  </defs>
+  <use href="#bud" x="52" y="72"/><use href="#bud"/><use href="#bud" x="104"/>
+  <use href="#bud" y="144"/><use href="#bud" x="104" y="144"/>
+</svg>
