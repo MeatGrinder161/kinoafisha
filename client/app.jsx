@@ -73,7 +73,10 @@ function App() {
             book={(show) => go("hall", { show })}
           />
         )}
-        {view === "hall" && (
+        {view === "hall" && !show.width && (
+          <button onClick={() => go("film")}>Обновить расписание</button>
+        )}
+        {view === "hall" && show.width && (
           <Hall
             film={film}
             show={show}
@@ -212,6 +215,7 @@ function Home({ search, setSearch, open, day, setDay, genre, setGenre }) {
 }
 
 function Film({ film: f, day, clearDay, go, book }) {
+  const [hall, setHall] = useState(0);
   const [shows, setShows] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -235,17 +239,40 @@ function Film({ film: f, day, clearDay, go, book }) {
           <h1>{f.title}</h1>
           <p>{f.description}</p>
           <h2>Сеансы</h2>
-          <p>Зал № 1 · 80 мест · Оплата в кассе</p>
+          <div className="room-filter">
+            <select
+              aria-label="Зал"
+              value={hall}
+              onChange={(e) => setHall(+e.target.value)}
+            >
+              <option value="0">Все залы</option>
+              {Array.from(new Map(shows?.map((s) => [s.hall, s])).values())
+                .sort((a, b) => a.hall - b.hall)
+                .map((s) => (
+                  <option key={s.hall} value={s.hall}>
+                    {s.room} · {s.capacity} мест
+                  </option>
+                ))}
+            </select>
+            Оплата в кассе
+          </div>
           <div className="times">
-            {shows?.map((s) => (
-              <button key={s.id} disabled={!s.free} onClick={() => book(s)}>
-                <small>
-                  {weekday(s.starts)}, {date(s.starts)}
-                </small>
-                {s.starts.slice(11, 16)} – {finish(s.starts, f.minutes)}
-                <small>{s.free ? "Свободно: " + s.free : "Мест нет"}</small>
-              </button>
-            ))}
+            {shows
+              ?.filter((s) => !hall || s.hall === hall)
+              .map((s) => (
+                <button key={s.id} disabled={!s.free} onClick={() => book(s)}>
+                  <small>
+                    {weekday(s.starts)}, {date(s.starts)}
+                  </small>
+                  {s.starts.slice(11, 16)} – {finish(s.starts, f.minutes)}
+                  <small>{s.room} зал</small>
+                  <small>
+                    {s.free
+                      ? "Свободно " + s.free + " из " + s.capacity
+                      : "Мест нет"}
+                  </small>
+                </button>
+              ))}
           </div>
           {error || (!shows ? "Загрузка…" : !shows.length && "Сеансов нет")}
           {day && (

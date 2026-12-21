@@ -114,6 +114,8 @@ export default function Admin() {
     [edit, setEdit] = useState(null),
     [err, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [halls, setHalls] = useState([]);
+  const [room, setRoom] = useState(0);
   const [scheduleDay, setScheduleDay] = useState("");
   const [includePast, setIncludePast] = useState(false);
   const [filter, setFilter] = useState({ film: 0, show: 0, day: "" });
@@ -127,11 +129,13 @@ export default function Admin() {
     setError("");
     try {
       if (action) await action();
-      const [list, all, calendar] = await Promise.all([
+      const [list, all, calendar, filters] = await Promise.all([
         api("admin/bookings"),
         api("films"),
         api("admin/shows"),
+        api("filters"),
       ]);
+      setHalls(filters.halls);
       setFilms(all);
       setShows(calendar);
       setOrders(list);
@@ -186,6 +190,7 @@ export default function Admin() {
           (s) =>
             (includePast || !s.past) &&
             s.starts.startsWith(scheduleDay) &&
+            (!room || room === s.hall) &&
             matches(title(s.film)),
         );
   function save(e) {
@@ -198,7 +203,7 @@ export default function Admin() {
       if (!data.image) delete data.image;
       delete data.choice;
     }
-    for (const key of ["film", "minutes", "age"])
+    for (const key of ["film", "hall", "minutes", "age"])
       if (key in data) data[key] = Number(data[key]);
     if (saving) return;
     setSaving(true);
@@ -211,6 +216,7 @@ export default function Admin() {
       setEdit(null);
       setQuery("");
       if (!movie) {
+        setRoom(0);
         setScheduleDay(data.starts.slice(0, 10));
         setIncludePast(false);
       }
@@ -277,6 +283,18 @@ export default function Admin() {
         />
         {!movie && !bookings && (
           <>
+            <select
+              aria-label="Зал"
+              value={room}
+              onChange={(e) => setRoom(+e.target.value)}
+            >
+              <option value={0}>Все залы</option>
+              {halls.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </select>
             <input
               type="date"
               aria-label="День показа"
@@ -300,12 +318,13 @@ export default function Admin() {
         filter.film ||
         filter.day ||
         filter.show ||
-        (!movie && !bookings && (scheduleDay || includePast)) ? (
+        (!movie && !bookings && (scheduleDay || room || includePast)) ? (
           <button
             className="link"
             onClick={() => {
               setFilter({ film: 0, day: "", show: 0 });
               setQuery("");
+              setRoom(0);
               setScheduleDay("");
               setIncludePast(false);
               confirmRow(null);
@@ -344,7 +363,7 @@ export default function Admin() {
               )
               .map((s) => (
                 <option key={s.id} value={s.id}>
-                  {title(s.film)} · {when(s.starts)}
+                  {title(s.film)} · {when(s.starts)} · {s.room}
                 </option>
               ))}
           </select>
@@ -413,6 +432,20 @@ export default function Admin() {
                 </select>
               </label>
               <label>
+                Зал
+                <select
+                  name="hall"
+                  required
+                  defaultValue={edit.hall || room || 1}
+                >
+                  {halls.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name} · {h.capacity} мест
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
                 Начало
                 <input
                   required
@@ -468,7 +501,9 @@ export default function Admin() {
                     <>
                       <td>
                         {r.title}
-                        <small>{when(r.starts)}</small>
+                        <small>
+                          {when(r.starts)} · {r.room} зал
+                        </small>
                       </td>
                       <td>
                         {r.name}
@@ -478,7 +513,9 @@ export default function Admin() {
                           {r.email}
                         </small>
                       </td>
-                      <td>{seatList(r.places.split(",").map(Number))}</td>
+                      <td>
+                        {seatList(r.places.split(",").map(Number), r.width)}
+                      </td>
                       <td>
                         {r.code}
                         <small>
@@ -495,7 +532,10 @@ export default function Admin() {
                     </>
                   ) : (
                     <>
-                      <td>{title(r.film)}</td>
+                      <td>
+                        {title(r.film)}
+                        <small>{r.room} зал</small>
+                      </td>
                       <td data-label="Начало">
                         {when(r.starts)}
                         {r.past ? <small>Начался</small> : null}
@@ -523,10 +563,10 @@ export default function Admin() {
                               window.scrollTo(0, 0);
                             }}
                           >
-                            {r.occupied} из 80
+                            {r.occupied} из {r.capacity}
                           </button>
                         ) : (
-                          "0 из 80"
+                          "0 из " + r.capacity
                         )}
                       </td>
                     </>
@@ -556,7 +596,12 @@ export default function Admin() {
                                 "» и все его сеансы (" +
                                 shows.filter((s) => s.film === r.id).length +
                                 ")?"
-                              : "Удалить сеанс " + when(r.starts) + "?"}
+                              : "Удалить сеанс " +
+                                when(r.starts) +
+                                " (" +
+                                r.room +
+                                " зал)" +
+                                "?"}
                         </span>
                         <button
                           disabled={pending}

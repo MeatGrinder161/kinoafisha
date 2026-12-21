@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.0" />
-    <None Update="schema.sql" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="schema.sql;halls.sql" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

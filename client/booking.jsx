@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useLayoutEffect, useRef } from "react";
 import {
   api,
   Poster,
@@ -44,7 +44,8 @@ function Ticket({ ticket, film, go }) {
         <Poster film={film} />
         <div className="coupon">
           <div className="issuer">
-            <span>Миръ</span>Кинотеатр · Зал № 1
+            <span>Миръ</span>
+            {info.room || "Основной"} зал
           </div>
           <h1>{info.title}</h1>
           <div className="session">
@@ -61,7 +62,7 @@ function Ticket({ ticket, film, go }) {
         </div>
         <div className="stub">
           <span>Контроль</span>
-          <div>{seatList(seats)}</div>
+          <div>{seatList(seats, info.width || 10)}</div>
           <strong>{code}</strong>
         </div>
       </div>
@@ -90,10 +91,29 @@ function Ticket({ ticket, film, go }) {
 }
 
 function Hall({ film, show, go, done }) {
+  const [scrollable, setScrollable] = useState(false);
   const [taken, setTaken] = useState(null),
     [seats, setSeats] = useState([]),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const map = useRef(null);
+  const rows = Array.from({ length: show.rows }, (_, i) => i + 1);
+  const numbers = (
+    <div className="numbers" aria-hidden="true">
+      {rows.map((n) => (
+        <span key={n}>{n}</span>
+      ))}
+    </div>
+  );
+  useLayoutEffect(() => {
+    const el = map.current;
+    const resize = new ResizeObserver(() => {
+      el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+      setScrollable(el.scrollWidth > el.clientWidth);
+    });
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, [show.id]);
   async function load() {
     try {
       const occupied = (await api("shows/" + show.id + "/seats")).map(
@@ -123,6 +143,7 @@ function Hall({ film, show, go, done }) {
         await api("bookings", "POST", {
           ...data,
           show: show.id,
+          hall: show.hall,
           starts: show.starts,
           seats,
         }),
@@ -140,49 +161,68 @@ function Hall({ film, show, go, done }) {
       </button>
       <section className="hall">
         <div className="auditorium">
-          <div className="tag">◆　Зал № 1　◆</div>
+          <div className="tag">
+            ◆　{show.room} зал · {show.capacity} мест　◆
+          </div>
           <h2>{film.title}</h2>
           <p>
             {when(show.starts)} – {finish(show.starts, film.minutes)}
           </p>
-          <div className="scroll">
-            <div className="plan">
-              <div className="screen">Экран</div>
-              {Array.from({ length: 8 }, (_, r) => (
-                <div className="row" key={r}>
-                  <span>{r + 1}</span>
-                  {Array.from({ length: 10 }, (_, i) => {
-                    const n = r * 10 + i + 1,
-                      on = seats.includes(n);
-                    return (
-                      <button
-                        key={n}
-                        aria-label={place(n)}
-                        aria-pressed={on}
-                        disabled={!taken || taken.includes(n) || busy}
-                        onClick={() => {
-                          setError("");
-                          if (on) setSeats(seats.filter((x) => x !== n));
-                          else if (seats.length < 5) setSeats([...seats, n]);
-                          else setError("В одном заказе до пяти мест.");
-                        }}
-                      >
-                        {i + 1}
-                      </button>
-                    );
-                  })}
-                  <span>{r + 1}</span>
-                </div>
-              ))}
+          <div className={show.wing ? "seating large" : "seating"}>
+            <div className="screen">Экран</div>
+            {numbers}
+            <div
+              ref={map}
+              className="scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Схема зала"
+            >
+              <div className="plan">
+                {rows.map((r) => (
+                  <div className="row" key={r}>
+                    {Array.from({ length: show.width }, (_, i) => {
+                      const n = (r - 1) * show.width + i + 1,
+                        on = seats.includes(n);
+                      return (
+                        <button
+                          key={n}
+                          className={
+                            show.wing &&
+                            (i === show.wing || i === show.width - show.wing)
+                              ? "aisle"
+                              : undefined
+                          }
+                          aria-label={place(n, show.width)}
+                          aria-pressed={on}
+                          disabled={!taken || taken.includes(n) || busy}
+                          onClick={() => {
+                            setError("");
+                            if (on) setSeats(seats.filter((x) => x !== n));
+                            else if (seats.length < 5) setSeats([...seats, n]);
+                            else setError("В одном заказе до пяти мест.");
+                          }}
+                        >
+                          {i + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
+            {numbers}
           </div>
+          {scrollable && (
+            <div className="pan">← Листайте схему в стороны →</div>
+          )}
           <div className="availability" aria-live="polite">
             {!taken
               ? "Загрузка мест…"
-              : taken.length === 80
+              : taken.length === show.capacity
                 ? "Мест нет. Выберите другой сеанс."
                 : "Свободно: " +
-                  (80 - taken.length) +
+                  (show.capacity - taken.length) +
                   " · Выбрано: " +
                   seats.length +
                   " из 5"}
@@ -209,7 +249,9 @@ function Hall({ film, show, go, done }) {
           <h3>Заказ мест</h3>
           <div className="payment">Оплата в кассе до начала сеанса</div>
           <div className="selection" aria-live="polite">
-            {seats.length ? seatList(seats) : "Выберите до пяти мест"}
+            {seats.length
+              ? seatList(seats, show.width)
+              : "Выберите до пяти мест"}
           </div>
           <label>
             Имя

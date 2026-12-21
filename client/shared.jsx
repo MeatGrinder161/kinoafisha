@@ -48,15 +48,15 @@ function finish(start, minutes) {
 }
 const weekday = (s) =>
   new Date(s).toLocaleDateString("ru", { weekday: "short" });
-const place = (n) =>
-  Math.ceil(n / 10) + " ряд, " + (((n - 1) % 10) + 1) + " место";
+const place = (n, width) =>
+  Math.ceil(n / width) + " ряд, " + (((n - 1) % width) + 1) + " место";
 const fields = (e) => Object.fromEntries(new FormData(e.target));
-function seatList(seats) {
+function seatList(seats, width) {
   const rows = new Map();
   for (const n of [...seats].sort((a, b) => a - b)) {
-    const row = Math.ceil(n / 10);
+    const row = Math.ceil(n / width);
     if (!rows.has(row)) rows.set(row, []);
-    rows.get(row).push(((n - 1) % 10) + 1);
+    rows.get(row).push(((n - 1) % width) + 1);
   }
   return Array.from(rows, ([row, nums]) => (
     <div key={row}>

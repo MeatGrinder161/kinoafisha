@@ -281,6 +281,14 @@ small {
 small {
   color: #d8bfa1;
 }
+.link:hover,
+.bar button:hover,
+.shelf button:hover {
+  background: none;
+}
+.link:hover {
+  text-decoration: underline;
+}
 .link {
   margin-bottom: 20px;
 }
@@ -308,7 +316,7 @@ small {
   font-size: 16px;
 }
 .hall {
-  grid-template-columns: minmax(0, 1.65fr) minmax(310px, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 28vw, 370px);
   gap: 38px;
   align-items: center;
 }
@@ -533,12 +541,12 @@ td button.link {
   font-style: italic;
 }
 .plan {
-  max-width: 640px;
-  min-width: 315px;
+  width: max-content;
   margin: auto;
-  padding: 20px 0;
+  padding: 0 5px;
 }
 .screen {
+  grid-column: 1/-1;
   position: relative;
   font-size: 12px;
   letter-spacing: 0.35em;
@@ -556,14 +564,25 @@ td button.link {
 .row {
   flex-wrap: nowrap;
   justify-content: center;
-  gap: 2%;
-  margin: 8px 0;
+  gap: 10px;
+  margin: 9px 0;
   font: 15px Georgia;
 }
-.row span {
-  font-size: 13px;
-  font-style: italic;
-  width: 4%;
+.seating {
+  --height: 37px;
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  grid-template-columns: 24px minmax(0, 1fr) 24px;
+  margin: 20px auto 16px;
+}
+.large {
+  --height: 30px;
+}
+.numbers span {
+  display: block;
+  margin: 9px 0;
+  font: italic 14px/var(--height) Georgia;
   color: var(--gold);
 }
 .row button,
@@ -579,8 +598,8 @@ td button.link {
 .row button {
   padding: 0 0 4px;
   position: relative;
-  width: 6%;
-  height: 37px;
+  width: 36px;
+  height: var(--height);
 }
 .row button:before,
 .row button:after {
@@ -598,8 +617,44 @@ td button.link {
   left: auto;
   right: -4px;
 }
-.row button:nth-child(7) {
-  margin-left: 5%;
+.row .aisle {
+  margin-left: 20px;
+}
+.large .row {
+  gap: 8px;
+  font-size: 13px;
+}
+.large .row button {
+  width: 26px;
+}
+.large .numbers span:nth-child(7),
+.large .row:nth-child(7) {
+  margin-top: 24px;
+}
+.room-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 18px;
+  font-size: 16px;
+  color: var(--gold);
+}
+.auditorium {
+  container-type: inline-size;
+}
+.pan {
+  color: var(--gold);
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+@container (width < 514px) {
+  .large {
+    --height: 36px;
+  }
+  .large .row button {
+    width: 34px;
+  }
 }
 .row button:disabled,
 .legend span:last-child:before {
@@ -871,27 +926,6 @@ td button.link {
   }
 }
 @media (max-width: 570px) {
-  .row {
-    gap: 1.55%;
-    margin: 7px 0;
-  }
-  .row button {
-    width: 7%;
-    height: 33px;
-    font-size: 13px;
-  }
-  .row button:nth-child(7) {
-    margin-left: 2%;
-  }
-  .row button:before,
-  .row button:after {
-    width: 2px;
-    left: -3px;
-  }
-  .row button:after {
-    left: auto;
-    right: -3px;
-  }
   .legend {
     font-size: 13px;
     gap: 4%;
